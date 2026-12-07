@@ -101,6 +101,9 @@ class ChatBot:
 
         # Save assistant response in conversation history
         self.messages.append({"role": "assistant", "content": res_rest})
+
+        # applying sliding window to trim conversation history
+        self.trim_conversation_history(max_number_of_messages=10)
         return res_rest
 
     def chat_bot(self):
@@ -113,7 +116,7 @@ class ChatBot:
             # Check token limit before accepting input
             print(f"\n[DEBUG] Current total tokens: {self.total_tokens_used}")
 
-            if self.total_tokens_used >= 300:
+            if self.total_tokens_used >= 1000:
                 print("\n[WARNING] Token limit reached!")
                 print("You have used 300 or more tokens.")
                 print("Please try again tomorrow.")
