@@ -4,6 +4,7 @@ from openai import OpenAI
 from transformers import AutoTokenizer
 from huggingface_hub import whoami
 import tiktoken
+import time
 
 # Load environment variables from .env
 load_dotenv()
@@ -59,6 +60,14 @@ class ChatBot:
 
         print("Hugging Face tokenizer loaded successfully!")
 
+    def trim_conversation_history(self, max_number_of_messages=10):
+        if len(self.messages) > max_number_of_messages:
+            return
+
+        system_messages = [m for m in self.messages if m["role"] == "system"]
+        other_messages = [m for m in self.messages if m["role"] != "system"]
+        self.messages = [*system_messages, *other_messages[-max_number_of_messages:]]
+
     def bot_answer(self, input_text):
 
         # Add user message to conversation history
@@ -70,19 +79,28 @@ class ChatBot:
             messages=self.messages,
             temperature=1,
             max_completion_tokens=2048,
+            stream=True,  # Enable streaming response
         )
 
-        # Extract assistant response
-        res_rest = response.choices[0].message.content
+        # streaming response
+        res_rest = ""
+        for chunk in response:
+            if chunk.choices:
+                delta = chunk.choices[0].delta.content
+                if delta:
+                    print(delta, end="", flush=True)
+                    res_rest += delta
+                    time.sleep(0.05)
+
+                if chunk.usage:
+                    self.total_tokens_used += chunk.usage.total_tokens
+                    self.input_token += chunk.usage.prompt_tokens
+                    self.output_token += chunk.usage.completion_tokens
+
+        print()  # New line after streaming response
 
         # Save assistant response in conversation history
         self.messages.append({"role": "assistant", "content": res_rest})
-
-        # Update actual token usage returned by Groq
-        self.total_tokens_used += response.usage.total_tokens
-        self.input_token += response.usage.prompt_tokens
-        self.output_token += response.usage.completion_tokens
-
         return res_rest
 
     def chat_bot(self):
