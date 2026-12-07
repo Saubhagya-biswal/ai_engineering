@@ -50,11 +50,11 @@ class ChatBot:
         # Load Hugging Face tokenizer with explicit authentication
         print("Loading Hugging Face tokenizer...")
 
-        # self.encoding = AutoTokenizer.from_pretrained(
-        #     "meta-llama/Llama-3.1-8B", token=self.hf_token
-        # )
+        self.encoding = AutoTokenizer.from_pretrained(
+            "meta-llama/Llama-3.1-8B", token=self.hf_token
+        )
 
-        self.encoding = tiktoken.get_encoding("cl100k_base")
+        # self.encoding = tiktoken.get_encoding("cl100k_base")
         print(whoami(token=self.hf_token))
 
         print("Hugging Face tokenizer loaded successfully!")
@@ -92,7 +92,16 @@ class ChatBot:
 
         while True:
 
-            # Read user input without changing its original case
+            # Check token limit before accepting input
+            print(f"\n[DEBUG] Current total tokens: {self.total_tokens_used}")
+
+            if self.total_tokens_used >= 300:
+                print("\n[WARNING] Token limit reached!")
+                print("You have used 300 or more tokens.")
+                print("Please try again tomorrow.")
+                break
+
+            # Get user input
             input_text_from_user = input("Enter your message: ").strip()
 
             # Exit condition
@@ -100,23 +109,22 @@ class ChatBot:
                 print("Exiting the chatbot. Goodbye!")
                 break
 
-            # Handle empty input
+            # Empty input validation
             if not input_text_from_user:
                 print("Please enter a message.")
                 continue
 
-            # Convert input text into token IDs
+            # Count input tokens
             encoded_input = self.encoding.encode(input_text_from_user)
 
-            # Display approximate input token count
             print(f"Input tokens used: {len(encoded_input)}")
 
-            # Restrict user input to 20 tokens
+            # Restrict individual input to 20 tokens
             if len(encoded_input) > 20:
                 print("Your prompt exceeds the limit. Try a shorter prompt.")
                 continue
 
-            # Generate chatbot response
+            # Generate response
             bot_response = self.bot_answer(input_text_from_user)
 
             print("\nSaubha_Bot:", bot_response)
